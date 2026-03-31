@@ -35,7 +35,7 @@ class DataOperator {
     template <typename Data, typename F>
     typename std::enable_if<!std::is_same<typename Data::Base, T>::value>::type iterate(F&& f) {
         T& self = *static_cast<T*>(this);
-        for (int i = 0; i < T::sub_count_; i++)
+        for (int i = active_sub_begin_internal<T>(0); i < T::sub_count_; i++)
             self.sub(i).template iterate<Data>(f);
     }
 
@@ -43,6 +43,10 @@ public:
     static std::chrono::steady_clock::duration default_timeout() {
         return std::chrono::milliseconds(500);
     }
+
+    static constexpr int active_sub_begin() { return active_sub_begin_internal<T>(0); }
+
+    static constexpr int active_sub_count() { return T::sub_count_ - active_sub_begin(); }
 
     template <typename Data>
     SDK_CPP20_REQUIRES(Data::readable)
@@ -198,6 +202,16 @@ public:
     }
 
 private:
+    template <typename U>
+    constexpr static auto active_sub_begin_internal(int) -> decltype((void)U::active_sub_begin_, int()) {
+        return U::active_sub_begin_;
+    }
+
+    template <typename>
+    constexpr static int active_sub_begin_internal(...) {
+        return 0;
+    }
+
     template <typename U>
     constexpr static decltype(std::declval<typename U::Sub>(), int()) data_count_internal(int) {
         return T::Datas::count + T::sub_count_ * T::Sub::data_count();

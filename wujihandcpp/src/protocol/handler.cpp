@@ -9,7 +9,6 @@
 #include <bit>
 #include <chrono>
 #include <condition_variable>
-#include <format>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -20,6 +19,7 @@
 #include <vector>
 
 #include <spdlog/fmt/bin_to_hex.h>
+#include <spdlog/fmt/fmt.h>
 #include <wujihandcpp/device/latch.hpp>
 #include <wujihandcpp/protocol/handler.hpp>
 #include <wujihandcpp/utility/api.hpp>
@@ -254,7 +254,7 @@ public:
             unit->in_use.store(false, std::memory_order_release);
 
             if (state == RawSdoUnit::State::FAILED)
-                throw device::TimeoutError(std::format(
+                throw device::TimeoutError(fmt::format(
                     "Raw SDO read timed out: index=0x{:04X}, sub_index={}", index, sub_index));
         }
 
@@ -268,7 +268,7 @@ public:
 
         if (size != 1 && size != 2 && size != 4 && size != 8)
             throw std::invalid_argument(
-                std::format("Raw SDO write data size must be 1, 2, 4, or 8 bytes, got {}", size));
+                fmt::format("Raw SDO write data size must be 1, 2, 4, or 8 bytes, got {}", size));
 
         // Find an available slot
         RawSdoUnit* unit = nullptr;
@@ -309,7 +309,7 @@ public:
             unit->in_use.store(false, std::memory_order_release);
 
             if (state == RawSdoUnit::State::FAILED)
-                throw device::TimeoutError(std::format(
+                throw device::TimeoutError(fmt::format(
                     "Raw SDO write timed out: index=0x{:04X}, sub_index={}", index, sub_index));
         }
     }
@@ -491,7 +491,7 @@ private:
             else if (header.type == 0x11)
                 read_pdo_frame(pointer, sentinel);
             else
-                throw std::runtime_error{std::format("Invalid header type: 0x{:02X}", header.type)};
+                throw std::runtime_error{fmt::format("Invalid header type: 0x{:02X}", header.type)};
         } catch (const std::runtime_error& ex) {
             logger_.error("RX Frame parsing failed at offset {}", pointer - buffer);
             logger_.error(ex.what());
@@ -521,7 +521,7 @@ private:
                 break;
             else
                 throw std::runtime_error(
-                    std::format("Invalid SDO command specifier: 0x{:02X}", control));
+                    fmt::format("Invalid SDO command specifier: 0x{:02X}", control));
         }
     }
 
@@ -599,7 +599,7 @@ private:
         auto it = index_storage_map_.find(
             std::bit_cast<uint32_t>(IndexMapKey{.index = index, .sub_index = sub_index}));
         if (it == index_storage_map_.end())
-            throw std::runtime_error{std::format(
+            throw std::runtime_error{fmt::format(
                 "SDO object not found: index=0x{:04X}, sub-index=0x{:02X}", index, sub_index)};
         return *it->second;
     }
@@ -770,7 +770,7 @@ private:
     }
 
     void update_pdo_positions(const int32_t (&positions)[5][4]) {
-        for (int i = 0; i < 5; i++)
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++) {
                 double value = extract_raw_position(positions[i][j]);
                 if (j == 0 && i != 0)
@@ -780,7 +780,7 @@ private:
     }
 
     void update_pdo_positions(const protocol::pdo::JointPosCurErr (&joint)[5][4]) {
-        for (int i = 0; i < 5; i++)
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++) {
                 double value = extract_raw_position(joint[i][j].position);
                 if (j == 0 && i != 0)
@@ -790,7 +790,7 @@ private:
     }
 
     void update_pdo_error_codes(const protocol::pdo::JointPosCurErr (&joint)[5][4]) {
-        for (int i = 0; i < 5; i++)
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++) {
                 auto new_code = joint[i][j].error_code;
                 auto previous =
@@ -800,7 +800,7 @@ private:
     }
 
     void update_pdo_efforts(const protocol::pdo::JointPosCurErr (&joint)[5][4]) {
-        for (int i = 0; i < 5; i++)
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++)
                 pdo_read_actual_effort_[i][j].store(static_cast<double>(joint[i][j].effort_feedback), std::memory_order::relaxed);
     }
@@ -870,7 +870,7 @@ private:
             }
         } else
             throw std::runtime_error(
-                std::format("PDO frame invalid: read_id == 0x{:02X}", header.read_id));
+                fmt::format("PDO frame invalid: read_id == 0x{:02X}", header.read_id));
     }
 
     void pdo_thread_main(const std::stop_token& stop_token, bool upstream_enabled) {
@@ -886,7 +886,7 @@ private:
 
             utility::TickExecutor{[&](const utility::TickContext& context) {
                 device::IRealtimeController::JointPositions positions;
-                for (int i = 0; i < 5; i++)
+                for (int i = 1; i < 5; i++)
                     for (int j = 0; j < 4; j++)
                         positions.value[i][j] =
                             pdo_read_position_[i][j].load(std::memory_order::relaxed);
@@ -917,7 +917,7 @@ private:
         const std::size_t required = sizeof(Struct);
         const std::ptrdiff_t remaining = sentinel - pointer;
         if (remaining < static_cast<std::ptrdiff_t>(required)) {
-            throw std::runtime_error(std::format(
+            throw std::runtime_error(fmt::format(
                 "{} truncated: requires {} bytes, but {} remain", typeid(Struct).name(), required,
                 remaining));
         }
@@ -957,7 +957,7 @@ private:
         auto payload = new (buffer) protocol::pdo::Write{};
         payload->read_id = upstream_enabled ? 0x02 : 0x00;  // 0x02 = pos + effort + error
 
-        for (int i = 0; i < 5; i++)
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++) {
                 payload->target_positions[i][j] = to_raw_position(target_positions[i][j]);
                 if (j == 0 && i != 0)

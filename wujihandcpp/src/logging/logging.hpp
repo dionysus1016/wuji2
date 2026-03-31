@@ -9,7 +9,6 @@
 
 #include <atomic>
 #include <filesystem>
-#include <format>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
@@ -26,6 +25,7 @@
 #endif
 
 #include <spdlog/async.h>
+#include <spdlog/fmt/chrono.h>
 #include <spdlog/pattern_formatter.h>
 #include <spdlog/sinks/rotating_file_sink.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
@@ -402,7 +402,7 @@ private:
     static std::string make_timestamped_log_filename() {
         const auto timestamp =
             std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
-        return std::format("{:%Y%m%d_%H%M%S}_{}.log", timestamp, current_process_id());
+        return fmt::format("{:%Y%m%d_%H%M%S}_{}.log", timestamp, current_process_id());
     }
 
     static constexpr spdlog::level::level_enum to_spdlog_level(Level level) {

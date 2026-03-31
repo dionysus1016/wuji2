@@ -79,9 +79,9 @@ public:
                 + ") is outdated. Please contact after-sales service for an upgrade.");
 
         auto joint_version =
-            data::FirmwareVersionData{finger(0).joint(0).get<data::joint::FirmwareVersion>()};
+            data::FirmwareVersionData{finger(1).joint(0).get<data::joint::FirmwareVersion>()};
         bool joint_version_consistent = true;
-        for (int i = 0; i < 5; i++)
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++)
                 if (joint_version
                     != data::FirmwareVersionData{
@@ -128,7 +128,7 @@ public:
                 logging::log(logging::Level::INFO, firmware_msg.c_str(), firmware_msg.size());
 
                 std::string joint_firmware_msg;
-                for (int i = 0; i < 5; i++) {
+                for (int i = 1; i < 5; i++) {
                     joint_firmware_msg.clear();
                     for (int j = 0; j < 4; j++) {
                         joint_firmware_msg += "  ";
@@ -175,7 +175,7 @@ public:
         full_system_version_ = full_system_version;
     }
 
-    Finger finger_thumb() { return finger(0); }
+    Finger finger_thumb() { return finger(4); }
     Finger finger_index() { return finger(1); }
     Finger finger_middle() { return finger(2); }
     Finger finger_ring() { return finger(3); }
@@ -184,6 +184,9 @@ public:
     Finger finger(int index) {
         if (index < 0 || index >= sub_count_)
             throw std::runtime_error("Index out of bounds! Possible values: 0, 1, 2, 3, 4.");
+        
+        if(index == 0)
+            index =4; // thumb is not supported, redirect to index finger to avoid out-of-bounds access. All joint data of thumb will be accessible but not controllable.
         return sub(index);
     }
 
@@ -216,7 +219,7 @@ public:
             revert_enabled_joints(last_enabled);
 
             double positions[5][4];
-            for (int i = 0; i < 5; i++)
+            for (int i = 1; i < 5; i++)
                 for (int j = 0; j < 4; j++)
                     positions[i][j] = finger(i).joint(j).get<data::joint::ActualPosition>();
 
@@ -484,7 +487,7 @@ private:
 
     void save_and_enable_joints(bool (&last_enabled)[5][4]) {
         Latch latch;
-        for (int i = 0; i < 5; i++)
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++) {
                 auto joint = finger(i).joint(j);
                 last_enabled[i][j] = joint.get<data::joint::Enabled>();
@@ -496,7 +499,7 @@ private:
 
     void revert_enabled_joints(const bool (&last_enabled)[5][4]) {
         Latch latch;
-        for (int i = 0; i < 5; i++)
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++)
                 if (!last_enabled[i][j])
                     finger(i).joint(j).write_async<data::joint::Enabled>(latch, false);
@@ -505,7 +508,7 @@ private:
 
     void save_and_disable_joints(bool (&last_enabled)[5][4]) {
         Latch latch;
-        for (int i = 0; i < 5; i++)
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++) {
                 auto joint = finger(i).joint(j);
                 last_enabled[i][j] = joint.get<data::joint::Enabled>();
@@ -517,7 +520,7 @@ private:
 
     void revert_disabled_joints(const bool (&last_enabled)[5][4]) {
         Latch latch;
-        for (int i = 0; i < 5; i++)
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++)
                 if (last_enabled[i][j])
                     finger(i).joint(j).write_async<data::joint::Enabled>(latch, true);
@@ -542,6 +545,7 @@ private:
     bool feature_tpdo_proactively_report_ = false;
     data::FirmwareVersionData full_system_version_{};
 
+    static constexpr int active_sub_begin_ = 1;
     static constexpr uint16_t index_offset_ = 0x0000;
     static constexpr int storage_offset_ = 0;
 

@@ -5,7 +5,6 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
-#include <format>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -16,6 +15,7 @@
 #include <pybind11/pybind11.h>
 #include <pybind11/pytypes.h>
 #include <pybind11/stl.h>
+#include <spdlog/fmt/fmt.h>
 #include <wujihandcpp/data/hand.hpp>
 #include <wujihandcpp/data/joint.hpp>
 #include <wujihandcpp/device/latch.hpp>
@@ -42,7 +42,7 @@ public:
         auto r = mask->unchecked<2>();
         int k = 0;
         uint32_t result = 0;
-        for (int i = 0; i < 5; i++)
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++) {
                 if (r(i, j))
                     result |= 1ul << k;
@@ -82,7 +82,7 @@ public:
     template <typename Data>
     requires(std::is_same_v<typename Data::Base, T>) auto read(double timeout) {
         py::gil_scoped_release release;
-        return py::numpy_scalar{T::template read<Data>(seconds_to_duration(timeout))};
+        return py::cast(T::template read<Data>(seconds_to_duration(timeout)));
     }
 
     template <typename Data>
@@ -136,7 +136,7 @@ public:
             if (array.ndim() != 2 || array.shape()[0] != 5 || array.shape()[1] != 4)
                 throw std::runtime_error("Array shape must be {5, 4}!");
             auto r = array.template unchecked<2>();
-            for (int i = 0; i < 5; i++)
+            for (int i = 1; i < 5; i++)
                 for (int j = 0; j < 4; j++)
                     T::finger(i).joint(j).template write_async<Data>(
                         latch, r(i, j), seconds_to_duration(timeout));
@@ -179,7 +179,7 @@ public:
             if (array.ndim() != 2 || array.shape()[0] != 5 || array.shape()[1] != 4)
                 throw std::runtime_error("Array shape must be {5, 4}!");
             auto r = array.template unchecked<2>();
-            for (int i = 0; i < 5; i++)
+            for (int i = 1; i < 5; i++)
                 for (int j = 0; j < 4; j++)
                     T::finger(i).joint(j).template write_async<Data>(
                         callback, r(i, j), seconds_to_duration(timeout));
@@ -210,7 +210,7 @@ public:
             if (array.ndim() != 2 || array.shape()[0] != 5 || array.shape()[1] != 4)
                 throw std::runtime_error("Array shape must be {5, 4}!");
             auto r = array.template unchecked<2>();
-            for (int i = 0; i < 5; i++)
+            for (int i = 1; i < 5; i++)
                 for (int j = 0; j < 4; j++)
                     T::finger(i).joint(j).template write_async_unchecked<Data>(
                         r(i, j), seconds_to_duration(timeout));
@@ -219,7 +219,7 @@ public:
 
     template <typename Data>
     requires(std::is_same_v<typename Data::Base, T>) auto get() {
-        return py::numpy_scalar{T::template get<Data>()};
+        return py::cast(T::template get<Data>());
     }
 
     template <typename Data>
@@ -243,8 +243,8 @@ public:
         && std::is_same_v<typename Data::Base, wujihandcpp::device::Joint>)
     auto get() {
         using ValueType = Data::ValueType;
-        auto buffer = new ValueType[5 * 4];
-        for (int i = 0; i < 5; i++)
+        auto buffer = new ValueType[5 * 4]();
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++)
                 buffer[4 * i + j] = T::finger(i).joint(j).template get<Data>();
 
@@ -278,8 +278,8 @@ public:
         std::is_same_v<T, wujihandcpp::device::Hand>
         && std::is_same_v<typename Data::Base, wujihandcpp::device::Joint>)
     auto get_effort_limit_as_ampere() {
-        auto buffer = new double[5 * 4];
-        for (int i = 0; i < 5; i++)
+        auto buffer = new double[5 * 4]();
+        for (int i = 1; i < 5; i++)
             for (int j = 0; j < 4; j++)
                 buffer[4 * i + j] = T::finger(i).joint(j).template get<Data>() / 1000.0;
 
@@ -400,7 +400,7 @@ private:
                         timeout_error_type(
                             error_count == 1
                                 ? "Operation timed out while waiting for completion"
-                                : std::format(
+                                : fmt::format(
                                       "{} operations timed out while waiting for completion",
                                       error_count)));
                 } else {
@@ -442,6 +442,6 @@ private:
         else if constexpr (
             std::is_same_v<T, wujihandcpp::device::Hand>
             && std::is_same_v<typename Data::Base, wujihandcpp::device::Joint>)
-            return 5 * 4;
+            return wujihandcpp::device::DataOperator<wujihandcpp::device::Hand>::active_sub_count() * 4;
     }
 };

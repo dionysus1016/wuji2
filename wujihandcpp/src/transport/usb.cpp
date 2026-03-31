@@ -2,7 +2,6 @@
 
 #include <atomic>
 #include <cstring>
-#include <format>
 #include <memory>
 #include <mutex>
 #include <stdexcept>
@@ -11,6 +10,7 @@
 #include <vector>
 
 #include <libusb.h>
+#include <spdlog/fmt/fmt.h>
 
 #include "logging/logging.hpp"
 #include "transport/transport.hpp"
@@ -83,7 +83,7 @@ public:
         int ret = libusb_submit_transfer(transfer);
         if (ret != 0) [[unlikely]] {
             throw std::runtime_error(
-                std::format(
+                fmt::format(
                     "Failed to submit transmit transfer: {} ({})", ret, libusb_errname(ret)));
         }
 
@@ -226,11 +226,11 @@ private:
 
             logger_.error(
                 "{} found with specified vendor id (0x{:04x}){}{}",
-                devices_opened.size() ? std::format("{} devices", devices_opened.size()).c_str()
+                devices_opened.size() ? fmt::format("{} devices", devices_opened.size()).c_str()
                                       : "No device",
                 vendor_id,
-                product_id >= 0 ? std::format(", product id (0x{:04x})", product_id).c_str() : "",
-                serial_number ? std::format(", serial number ({})", serial_number).c_str() : "");
+                product_id >= 0 ? fmt::format(", product id (0x{:04x})", product_id).c_str() : "",
+                serial_number ? fmt::format(", serial number ({})", serial_number).c_str() : "");
 
             int relaxing_count = print_matched_unmatched_devices(
                 device_list, device_count, device_descriptors, vendor_id, product_id,
@@ -273,7 +273,7 @@ private:
             if (product_id >= 0 && descriptors.idProduct != product_id)
                 matched = false;
 
-            const auto device_str = std::format(
+            const auto device_str = fmt::format(
                 "Device {} ({:04x}:{:04x}):", ++j, descriptors.idVendor, descriptors.idProduct);
 
             libusb_device_handle* handle;
@@ -363,7 +363,7 @@ private:
             if (ret != 0) [[unlikely]] {
                 destroy_libusb_transfer(transfer);
                 throw std::runtime_error(
-                    std::format(
+                    fmt::format(
                         "Failed to submit receive transfer: {} ({})", ret, libusb_errname(ret)));
             }
         }

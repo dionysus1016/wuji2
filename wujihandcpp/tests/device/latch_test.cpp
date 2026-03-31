@@ -1,8 +1,8 @@
 #include <atomic>
-#include <format>
 #include <thread>
 #include <vector>
 
+#include <spdlog/fmt/fmt.h>
 #define private public
 #include "wujihandcpp/device/latch.hpp"
 #undef private
@@ -142,7 +142,7 @@ TEST(LatchTest, HandlesHighVolumeFailures) {
         FAIL() << "TimeoutError expected";
     } catch (const TimeoutError& error) {
         EXPECT_STREQ(
-            std::format(
+            fmt::format(
                 "{} operations timed out while waiting for completion",
                 kThreads * kIterationsPerThread / 2)
                 .c_str(),

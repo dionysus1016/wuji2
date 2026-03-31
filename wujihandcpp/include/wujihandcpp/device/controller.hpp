@@ -41,7 +41,7 @@ class FilteredController<FilterT, false> : public IRealtimeController {
 public:
     explicit FilteredController(const double (&initial)[5][4], const FilterT& filter)
         : filter_(filter) {
-        for (size_t i = 0; i < 5; ++i)
+        for (size_t i = 1; i < 5; ++i)
             for (size_t j = 0; j < 4; ++j)
                 units_[i][j].reset(static_cast<const FilterT&>(filter_), initial[i][j]);
     }
@@ -52,14 +52,14 @@ public:
         (void)actual;
 
         JointPositions result;
-        for (size_t i = 0; i < 5; i++)
+        for (size_t i = 1; i < 5; i++)
             for (size_t j = 0; j < 4; j++)
                 result.value[i][j] = units_[i][j].step(static_cast<const FilterT&>(filter_));
         return result;
     }
 
     void set(const double (&positions)[5][4]) {
-        for (size_t i = 0; i < 5; i++)
+        for (size_t i = 1; i < 5; i++)
             for (size_t j = 0; j < 4; j++)
                 units_[i][j].input(static_cast<const FilterT&>(filter_), positions[i][j]);
     }
@@ -77,13 +77,13 @@ class FilteredController<FilterT, true> : public FilteredController<FilterT, fal
 public:
     explicit FilteredController(const double (&initial)[5][4], const FilterT& filter)
         : Base(initial, filter) {
-        for (size_t i = 0; i < 5; ++i)
+        for (size_t i = 1; i < 5; ++i)
             for (size_t j = 0; j < 4; ++j)
                 actual_[i][j].store(initial[i][j], std::memory_order_relaxed);
     }
 
     JointPositions step(JointPositions* actual) noexcept override {
-        for (size_t i = 0; i < 5; i++)
+        for (size_t i = 1; i < 5; i++)
             for (size_t j = 0; j < 4; j++)
                 actual_[i][j].store(actual->value[i][j], std::memory_order_relaxed);
 
